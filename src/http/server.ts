@@ -20,7 +20,7 @@ import {
   tokenPage,
 } from "./html.js";
 import { appViews, clientKey, publicUrls, type Manager } from "../manager.js";
-import { validateAppInput } from "../validate.js";
+import { ICON_TYPES, iconFileError, validateAppInput } from "../validate.js";
 import { handleMcpHttp } from "../mcp/server.js";
 import {
   getAppLogsTool,
@@ -32,7 +32,7 @@ import {
   stopAppTool,
 } from "../mcp/tools.js";
 import { publicCertPath, regenerateCertificates, type TlsMaterial } from "../tls/certs.js";
-import { browseForFolder } from "../fs/browse.js";
+import { browseForFolder, browseForIcon } from "../fs/browse.js";
 import type { SessionRecord } from "../types.js";
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -223,7 +223,7 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     return;
   }
 
-  const appMatch = url.pathname.match(/^\/apps\/([^/]+)(?:\/(edit|start|stop|restart|delete))?$/);
+  const appMatch = url.pathname.match(/^\/apps\/([^/]+)(?:\/(edit|start|stop|restart|delete|icon))?$/);
   if (appMatch) {
     const app = manager.store.getApp(appMatch[1]);
     if (!app) {
@@ -234,6 +234,10 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     if (!action && req.method === "GET") {
       const view = (await appViews(manager)).find((item) => item.id === app.id)!;
       html(res, appDetailPage(view, manager.supervisor.readLogs(app.id), session!.csrf, flash(url)), secure);
+      return;
+    }
+    if (action === "icon" && req.method === "GET") {
+      serveAppIcon(app.iconPath, res);
       return;
     }
     if (action === "edit" && req.method === "GET") {
@@ -282,6 +286,10 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
         return;
       }
       if (action === "delete") {
+        if (formValue(form, "confirm") !== "delete") {
+          redirect(res, `/apps/${app.id}`);
+          return;
+        }
         await manager.supervisor.stop(app);
         manager.store.deleteApp(app.id);
         manager.activity.append("ui", "delete", app.id, app.name);
@@ -398,14 +406,14 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     return;
   }
 
-  if (url.pathname === "/api/browse-folder" && req.method === "POST") {
+  if ((url.pathname === "/api/browse-folder" || url.pathname === "/api/browse-icon") && req.method === "POST") {
     const payload = parseJson(await readBody(req));
     const csrf = payload && typeof payload === "object" && "csrf" in payload ? String((payload as { csrf?: unknown }).csrf || "") : "";
     if (!manager.sessions.csrfOk(session, csrf)) {
       json(res, 403, { error: "Invalid security token" });
       return;
     }
-    const result = await browseForFolder();
+    const result = url.pathname === "/api/browse-icon" ? await browseForIcon() : await browseForFolder();
     if (result.error) {
       json(res, 500, { error: result.error });
       return;
@@ -429,6 +437,7 @@ function formToInput(form: Record<string, string | string[]>) {
   return {
     name: formValue(form, "name"),
     cwd: formValue(form, "cwd"),
+    iconPath: formValue(form, "iconPath"),
     startCommand: formValue(form, "startCommand"),
     autoStart: formValue(form, "autoStart") === "1",
     healthPort: formValue(form, "healthPort"),
@@ -516,6 +525,20 @@ function servePublic(urlPath: string, res: ServerResponse): void {
   const ext = path.extname(file);
   res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
   res.end(fs.readFileSync(file));
+}
+
+function serveAppIcon(iconPath: string | undefined, res: ServerResponse): void {
+  if (!iconPath || iconFileError(iconPath)) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Icon not found");
+    return;
+  }
+  res.writeHead(200, {
+    "Content-Type": ICON_TYPES[path.extname(iconPath).toLowerCase()],
+    "Cache-Control": "private, max-age=3600",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(fs.readFileSync(iconPath));
 }
 
 function html(res: ServerResponse, body: string, secure = false): void {
