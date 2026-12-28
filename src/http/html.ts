@@ -9,6 +9,25 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+const ICON_PATHS = {
+  play: `<polygon class="icon-solid" points="6 4 20 12 6 20 6 4"/>`,
+  square: `<rect class="icon-solid" x="5" y="5" width="14" height="14" rx="2"/>`,
+  restart: `<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>`,
+  edit: `<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>`,
+  trash: `<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>`,
+  alert: `<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>`,
+  loader: `<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>`,
+  monitor: `<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>`,
+  sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>`,
+  moon: `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`,
+} as const;
+
+type IconName = keyof typeof ICON_PATHS;
+
+export function icon(name: IconName, size = 18): string {
+  return `<svg class="icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
+}
+
 export interface PageOptions {
   title: string;
   body: string;
@@ -51,7 +70,7 @@ export function layout(options: PageOptions): string {
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/css/app.css?v=3">
+  <link rel="stylesheet" href="/css/app.css?v=12">
   <script>
     (function () {
       try {
@@ -69,12 +88,24 @@ export function layout(options: PageOptions): string {
   <header class="top-bar">
     <p class="brand">App Manager</p>
     <div class="top-actions">
-      <label class="theme-label" for="theme-select">Theme</label>
-      <select id="theme-select" aria-label="Theme">
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
+      <fieldset class="theme-switch">
+        <legend class="sr-only">Theme</legend>
+        <input type="radio" name="theme" id="theme-system" value="system" checked>
+        <label for="theme-system" title="System">
+          ${icon("monitor", 20)}
+          <span class="sr-only">System</span>
+        </label>
+        <input type="radio" name="theme" id="theme-light" value="light">
+        <label for="theme-light" title="Light">
+          ${icon("sun", 20)}
+          <span class="sr-only">Light</span>
+        </label>
+        <input type="radio" name="theme" id="theme-dark" value="dark">
+        <label for="theme-dark" title="Dark">
+          ${icon("moon", 20)}
+          <span class="sr-only">Dark</span>
+        </label>
+      </fieldset>
       ${options.authed ? `<form method="post" action="/logout"><input type="hidden" name="csrf" value="${escapeHtml(options.csrf || "")}"><button class="btn btn-ghost" type="submit">Log out</button></form>` : ""}
     </div>
   </header>
@@ -85,7 +116,7 @@ export function layout(options: PageOptions): string {
     ${options.body}
   </main>
   <footer class="footer">Copyright (c) <span id="year"></span> Advanced Software and AI Solutions LLC</footer>
-  <script src="/js/app.js?v=3" defer></script>
+  <script src="/js/app.js?v=6" defer></script>
 </body>
 </html>`;
 }
@@ -162,33 +193,49 @@ export function dashboardPage(apps: AppView[], csrf: string, flash?: string): st
   });
 }
 
-function statusLabel(status: AppView["status"]): string {
-  if (status === "running") return "Running";
-  if (status === "unhealthy") return "Unhealthy";
-  if (status === "starting") return "Starting";
-  if (status === "stopping") return "Stopping";
-  return "Stopped";
+const STATUS: Record<AppView["status"], { label: string; icon: IconName }> = {
+  running: { label: "Running", icon: "play" },
+  stopped: { label: "Stopped", icon: "square" },
+  unhealthy: { label: "Unhealthy", icon: "alert" },
+  starting: { label: "Starting", icon: "loader" },
+  stopping: { label: "Stopping", icon: "loader" },
+};
+
+function statusBadge(status: AppView["status"]): string {
+  const { label, icon: name } = STATUS[status] || STATUS.stopped;
+  return `<p class="status status-${status}" title="${label}">${icon(name, 16)}<span class="status-text">${label}</span></p>`;
+}
+
+function appIcon(app: AppView, size: number): string {
+  if (app.iconPath) {
+    return `<img class="app-icon" src="/apps/${escapeHtml(app.id)}/icon?v=${encodeURIComponent(app.updatedAt)}" width="${size}" height="${size}" alt="">`;
+  }
+  const initial = escapeHtml((app.name.trim()[0] || "?").toUpperCase());
+  return `<span class="app-icon app-icon-fallback" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px" aria-hidden="true">${initial}</span>`;
 }
 
 function appCard(app: AppView, csrf: string): string {
   return `<article class="card app-card">
-    <div class="app-card-head">
-      <h2><a href="/apps/${escapeHtml(app.id)}">${escapeHtml(app.name)}</a></h2>
-      <p class="status status-${app.status}"><span class="status-text">${statusLabel(app.status)}</span></p>
+    <div class="app-card-head app-head">
+      <div class="app-title">
+        ${appIcon(app, 48)}
+        <h2><a href="/apps/${escapeHtml(app.id)}">${escapeHtml(app.name)}</a></h2>
+      </div>
+      ${statusBadge(app.status)}
     </div>
     <p class="muted">${escapeHtml(app.startCommand)}</p>
     <div class="actions">
-      ${actionForm(`/apps/${app.id}/start`, "Start", csrf, "btn-primary", app.status === "running")}
-      ${actionForm(`/apps/${app.id}/stop`, "Stop", csrf, "btn-danger", app.status === "stopped", true)}
-      ${actionForm(`/apps/${app.id}/restart`, "Restart", csrf, "btn-restart", false, true)}
+      ${actionForm(`/apps/${app.id}/start`, "Start", "play", csrf, "btn-primary", app.status === "running")}
+      ${actionForm(`/apps/${app.id}/stop`, "Stop", "square", csrf, "btn-danger", app.status === "stopped", true)}
+      ${actionForm(`/apps/${app.id}/restart`, "Restart", "restart", csrf, "btn-restart", false, true)}
     </div>
   </article>`;
 }
 
-function actionForm(action: string, label: string, csrf: string, klass: string, disabled = false, confirm = false): string {
+function actionForm(action: string, label: string, iconName: IconName, csrf: string, klass: string, disabled = false, confirm = false): string {
   return `<form method="post" action="${action}" ${confirm ? `data-confirm="${label} this app?"` : ""}>
     <input type="hidden" name="csrf" value="${escapeHtml(csrf)}">
-    <button class="btn ${klass}" type="submit" ${disabled ? "disabled" : ""}>${label}</button>
+    <button class="btn ${klass}" type="submit" ${disabled ? "disabled" : ""}>${icon(iconName)}${label}</button>
   </form>`;
 }
 
@@ -219,9 +266,16 @@ export function appFormPage(opts: {
         <label for="cwd">Folder</label>
         <div class="folder-row">
           <input id="cwd" name="cwd" required value="${escapeHtml(v.cwd || "")}" autocomplete="off">
-          <button class="btn btn-ghost" type="button" id="browse-folder">Browse</button>
+          <button class="btn btn-ghost" type="button" id="browse-folder" aria-label="Browse for folder">Browse</button>
         </div>
         <p class="muted" id="browse-status" role="status" hidden></p>
+        <label for="iconPath">Icon (optional)</label>
+        <div class="folder-row">
+          <input id="iconPath" name="iconPath" value="${escapeHtml(v.iconPath || "")}" autocomplete="off" placeholder="C:\\path\\to\\icon.png" aria-describedby="icon-help">
+          <button class="btn btn-ghost" type="button" id="browse-icon" aria-label="Browse for icon">Browse</button>
+        </div>
+        <p class="muted" id="icon-help">PNG, JPG, GIF, WebP, SVG, or ICO, up to 2 MB.</p>
+        <p class="muted" id="icon-status" role="status" hidden></p>
         <label for="startCommand">Start command</label>
         <input id="startCommand" name="startCommand" required value="${escapeHtml(v.startCommand || "")}" placeholder="npm run start">
         <label class="check"><input type="checkbox" name="autoStart" value="1" ${v.autoStart ? "checked" : ""}> Start when the manager starts</label>
@@ -258,22 +312,37 @@ export function appDetailPage(app: AppView, logs: string, csrf: string, flash?: 
     current: "apps",
     flash,
     body: `<section class="card">
-      <div class="page-head">
-        <h1>${escapeHtml(app.name)}</h1>
-        <p class="status status-${app.status}"><span class="status-text">${statusLabel(app.status)}</span></p>
+      <div class="page-head app-head">
+        <div class="app-title">
+          ${appIcon(app, 56)}
+          <h1>${escapeHtml(app.name)}</h1>
+        </div>
+        ${statusBadge(app.status)}
       </div>
       <p class="muted">${escapeHtml(app.cwd)}</p>
       <p><code>${escapeHtml(app.startCommand)}</code></p>
       <div class="actions">
-        ${actionForm(`/apps/${app.id}/start`, "Start", csrf, "btn-primary", app.status === "running")}
-        ${actionForm(`/apps/${app.id}/stop`, "Stop", csrf, "btn-danger", app.status === "stopped", true)}
-        ${actionForm(`/apps/${app.id}/restart`, "Restart", csrf, "btn-restart", false, true)}
-        <a class="btn btn-edit" href="/apps/${app.id}/edit">Edit</a>
+        ${actionForm(`/apps/${app.id}/start`, "Start", "play", csrf, "btn-primary", app.status === "running")}
+        ${actionForm(`/apps/${app.id}/stop`, "Stop", "square", csrf, "btn-danger", app.status === "stopped", true)}
+        ${actionForm(`/apps/${app.id}/restart`, "Restart", "restart", csrf, "btn-restart", false, true)}
+        <a class="btn btn-edit" href="/apps/${app.id}/edit">${icon("edit")}Edit</a>
+        <button class="btn btn-delete" type="button" data-open-dialog="delete-dialog">${icon("trash")}Delete app</button>
       </div>
-      <form class="delete-form" method="post" action="/apps/${app.id}/delete" data-confirm="Delete this app from the manager?">
-        <input type="hidden" name="csrf" value="${escapeHtml(csrf)}">
-        <button class="btn btn-delete" type="submit">Delete app</button>
-      </form>
+      <dialog class="confirm-dialog" id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-desc">
+        <form method="post" action="/apps/${app.id}/delete">
+          <input type="hidden" name="csrf" value="${escapeHtml(csrf)}">
+          <input type="hidden" name="confirm" value="delete">
+          <h2 id="delete-title">Delete ${escapeHtml(app.name)}?</h2>
+          <div id="delete-desc">
+            <p>This stops the app if it is running and removes it from App Manager.</p>
+            <p>Nothing is deleted from disk. The files in <code>${escapeHtml(app.cwd)}</code> stay where they are.</p>
+          </div>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" type="submit" formmethod="dialog" autofocus>Cancel</button>
+            <button class="btn btn-delete" type="submit">${icon("trash")}Delete app</button>
+          </div>
+        </form>
+      </dialog>
     </section>
     <section class="card">
       <h2>Logs</h2>

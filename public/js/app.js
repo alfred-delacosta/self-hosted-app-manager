@@ -2,19 +2,19 @@
   var year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
 
-  var select = document.getElementById("theme-select");
   var pref = "system";
   try { pref = localStorage.getItem("theme") || "system"; } catch (e) {}
-  if (select) {
-    select.value = pref;
-    select.addEventListener("change", function () {
-      var next = select.value;
+  document.querySelectorAll('input[name="theme"]').forEach(function (radio) {
+    radio.checked = radio.value === pref;
+    radio.addEventListener("change", function () {
+      if (!radio.checked) return;
+      var next = radio.value;
       try { localStorage.setItem("theme", next); } catch (e) {}
       if (next === "light" || next === "dark") document.documentElement.setAttribute("data-theme", next);
       else document.documentElement.removeAttribute("data-theme");
       document.documentElement.setAttribute("data-theme-pref", next);
     });
-  }
+  });
 
   if (window.matchMedia) {
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
@@ -31,46 +31,59 @@
     });
   });
 
-  var browse = document.getElementById("browse-folder");
-  var folder = document.getElementById("cwd");
-  var browseStatus = document.getElementById("browse-status");
-  if (browse && folder) {
+  document.querySelectorAll("[data-open-dialog]").forEach(function (trigger) {
+    trigger.addEventListener("click", function () {
+      var dialog = document.getElementById(trigger.getAttribute("data-open-dialog"));
+      if (!dialog) return;
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+        return;
+      }
+      var form = dialog.querySelector("form");
+      if (form && window.confirm("Delete this app from App Manager? Files on disk are not deleted.")) form.submit();
+    });
+  });
+
+  function wireBrowse(buttonId, inputId, statusId, endpoint, noun) {
+    var browse = document.getElementById(buttonId);
+    var target = document.getElementById(inputId);
+    var status = document.getElementById(statusId);
+    if (!browse || !target) return;
+    function say(message) {
+      if (!status) return;
+      status.hidden = !message;
+      status.textContent = message || "";
+    }
     browse.addEventListener("click", function () {
       var csrfInput = document.querySelector('form.stack input[name="csrf"]');
       browse.disabled = true;
-      if (browseStatus) {
-        browseStatus.hidden = false;
-        browseStatus.textContent = "Choose a folder in the system dialog.";
-      }
-      fetch("/api/browse-folder", {
+      say("Choose a " + noun + " in the system dialog.");
+      fetch(endpoint, {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ csrf: csrfInput ? csrfInput.value : "" }),
       })
-        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
-        .then(function (result) {
-          if (result.data && typeof result.data.path === "string" && result.data.path) {
-            folder.value = result.data.path;
-            if (browseStatus) browseStatus.hidden = true;
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && typeof data.path === "string" && data.path) {
+            target.value = data.path;
+            say("");
             return;
           }
-          if (browseStatus) {
-            browseStatus.hidden = false;
-            browseStatus.textContent = (result.data && result.data.error) || "No folder was selected.";
-          }
+          say((data && data.error) || "No " + noun + " was selected.");
         })
         .catch(function () {
-          if (browseStatus) {
-            browseStatus.hidden = false;
-            browseStatus.textContent = "Could not open the folder picker. Type the folder path instead.";
-          }
+          say("Could not open the " + noun + " picker. Type the " + noun + " path instead.");
         })
         .finally(function () {
           browse.disabled = false;
         });
     });
   }
+
+  wireBrowse("browse-folder", "cwd", "browse-status", "/api/browse-folder", "folder");
+  wireBrowse("browse-icon", "iconPath", "icon-status", "/api/browse-icon", "icon");
 
   var logs = document.getElementById("logs");
   if (logs) {
