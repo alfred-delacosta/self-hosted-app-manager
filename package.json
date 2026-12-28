@@ -1,0 +1,35 @@
+{
+  "name": "self-hosted-app-manager",
+  "version": "1.0.0",
+  "description": "A manager for all of my self hosted apps.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "tsx --test tests",
+    "audit:prod": "npm audit --omit=dev",
+    "mcp:stdio": "node dist/mcp-stdio.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alfred-delacosta/self-hosted-app-manager.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/alfred-delacosta/self-hosted-app-manager/issues"
+  },
+  "homepage": "https://github.com/alfred-delacosta/self-hosted-app-manager#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  }
+}
