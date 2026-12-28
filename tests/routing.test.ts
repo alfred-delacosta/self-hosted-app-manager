@@ -58,4 +58,36 @@ describe("http routing", () => {
       assert.equal(response.status, 401);
     });
   });
+
+  it("rejects folder browsing without login", async () => {
+    await withServer(false, async (base) => {
+      const response = await fetch(`${base}/api/browse-folder`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csrf: "x" }),
+      });
+      assert.equal(response.status, 401);
+    });
+  });
+
+  it("shows a Browse button on the add app form after login", async () => {
+    await withServer(false, async (base) => {
+      const loginPage = await fetch(`${base}/login`);
+      const cookie = loginPage.headers.get("set-cookie") || "";
+      const html = await loginPage.text();
+      const csrf = html.match(/name="csrf" value="([^"]+)"/)?.[1] || "";
+      const login = await fetch(`${base}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", cookie },
+        body: `csrf=${encodeURIComponent(csrf)}&password=password1`,
+        redirect: "manual",
+      });
+      const sessionCookie = login.headers.get("set-cookie") || cookie;
+      const form = await fetch(`${base}/apps/new`, { headers: { cookie: sessionCookie } });
+      assert.equal(form.status, 200);
+      const page = await form.text();
+      assert.match(page, /id="browse-folder"/);
+      assert.match(page, />Browse</);
+    });
+  });
 });

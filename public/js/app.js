@@ -31,6 +31,47 @@
     });
   });
 
+  var browse = document.getElementById("browse-folder");
+  var folder = document.getElementById("cwd");
+  var browseStatus = document.getElementById("browse-status");
+  if (browse && folder) {
+    browse.addEventListener("click", function () {
+      var csrfInput = document.querySelector('form.stack input[name="csrf"]');
+      browse.disabled = true;
+      if (browseStatus) {
+        browseStatus.hidden = false;
+        browseStatus.textContent = "Choose a folder in the system dialog.";
+      }
+      fetch("/api/browse-folder", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ csrf: csrfInput ? csrfInput.value : "" }),
+      })
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (result) {
+          if (result.data && typeof result.data.path === "string" && result.data.path) {
+            folder.value = result.data.path;
+            if (browseStatus) browseStatus.hidden = true;
+            return;
+          }
+          if (browseStatus) {
+            browseStatus.hidden = false;
+            browseStatus.textContent = (result.data && result.data.error) || "No folder was selected.";
+          }
+        })
+        .catch(function () {
+          if (browseStatus) {
+            browseStatus.hidden = false;
+            browseStatus.textContent = "Could not open the folder picker. Type the folder path instead.";
+          }
+        })
+        .finally(function () {
+          browse.disabled = false;
+        });
+    });
+  }
+
   var logs = document.getElementById("logs");
   if (logs) {
     var appId = logs.getAttribute("data-app");

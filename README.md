@@ -75,7 +75,7 @@ HTTP still lets you log in, start and stop apps, and download the certificate. S
 
 ## Using the UI
 
-- Add an app with a folder and a start command such as `npm run start`.
+- Add an app with a folder and a start command such as `npm run start`. Use Browse to pick the folder with the system dialog, or type the path.
 - Start, stop, and restart from the dashboard or app page. Stop and restart ask for confirmation.
 - Optional health checks: TCP port and/or HTTP URL.
 - Custom schedule: time and days. If the app is off at that time, the manager starts it. If a health check fails, it restarts the app.

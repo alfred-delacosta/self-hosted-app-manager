@@ -32,6 +32,7 @@ import {
   stopAppTool,
 } from "../mcp/tools.js";
 import { publicCertPath, regenerateCertificates, type TlsMaterial } from "../tls/certs.js";
+import { browseForFolder } from "../fs/browse.js";
 import type { SessionRecord } from "../types.js";
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public");
@@ -397,6 +398,22 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     return;
   }
 
+  if (url.pathname === "/api/browse-folder" && req.method === "POST") {
+    const payload = parseJson(await readBody(req));
+    const csrf = payload && typeof payload === "object" && "csrf" in payload ? String((payload as { csrf?: unknown }).csrf || "") : "";
+    if (!manager.sessions.csrfOk(session, csrf)) {
+      json(res, 403, { error: "Invalid security token" });
+      return;
+    }
+    const result = await browseForFolder();
+    if (result.error) {
+      json(res, 500, { error: result.error });
+      return;
+    }
+    json(res, 200, result);
+    return;
+  }
+
   const logMatch = url.pathname.match(/^\/api\/apps\/([^/]+)\/logs$/);
   if (logMatch && req.method === "GET") {
     json(res, 200, { logs: manager.supervisor.readLogs(logMatch[1]) });
@@ -538,6 +555,7 @@ function flash(url: URL): string | undefined {
 export function listenHttp(manager: Manager, handler: http.RequestListener): Promise<http.Server> {
   return listenWithRetry((port) => {
     const server = http.createServer(handler);
+    server.requestTimeout = 15 * 60 * 1000;
     return new Promise((resolve, reject) => {
       server.once("error", reject);
       server.listen(port, manager.config.host, () => resolve(server));
@@ -551,6 +569,7 @@ export function listenHttps(manager: Manager, handler: http.RequestListener, tls
       tls.pfx ? { pfx: tls.pfx, passphrase: tls.passphrase } : { key: tls.key, cert: tls.cert },
       handler,
     );
+    server.requestTimeout = 15 * 60 * 1000;
     return new Promise((resolve, reject) => {
       server.once("error", reject);
       server.listen(port, manager.config.host, () => resolve(server));
