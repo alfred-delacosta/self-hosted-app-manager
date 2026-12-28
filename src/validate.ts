@@ -1,9 +1,38 @@
 import fs from "node:fs";
+import path from "node:path";
 import type { AppSchedule, HealthCheck, ManagedApp } from "./types.js";
+
+export const ICON_TYPES: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+};
+
+export const MAX_ICON_BYTES = 2 * 1024 * 1024;
+
+export function iconFileError(iconPath: string): string | undefined {
+  if (!ICON_TYPES[path.extname(iconPath).toLowerCase()]) {
+    return "Icon must be a PNG, JPG, GIF, WebP, SVG, or ICO file.";
+  }
+  try {
+    const stat = fs.statSync(iconPath);
+    if (!stat.isFile()) return "Icon must be a file.";
+    if (stat.size > MAX_ICON_BYTES) return "Icon must be 2 MB or smaller.";
+  } catch {
+    return "Icon file was not found.";
+  }
+  return undefined;
+}
 
 export interface AppInput {
   name?: string;
   cwd?: string;
+  iconPath?: string;
+  siteUrl?: string;
   startCommand?: string;
   autoStart?: boolean;
   healthPort?: string | number;
@@ -54,6 +83,7 @@ export function validateAppInput(input: AppInput, options?: { requireExistingDir
   const name = (input.name || "").trim();
   const cwd = (input.cwd || "").trim();
   const startCommand = (input.startCommand || "").trim();
+  const iconPath = (input.iconPath || "").trim().replace(/^"(.*)"$/, "$1");
 
   if (!name) errors.push("Name is required.");
   if (!cwd) errors.push("Folder is required.");
@@ -66,6 +96,25 @@ export function validateAppInput(input: AppInput, options?: { requireExistingDir
       }
     } catch {
       errors.push("Folder must exist and be a directory.");
+    }
+  }
+
+  if (iconPath) {
+    const iconError = iconFileError(iconPath);
+    if (iconError) errors.push(iconError);
+  }
+
+  let siteUrl: string | undefined;
+  if (input.siteUrl && input.siteUrl.trim()) {
+    try {
+      const url = new URL(input.siteUrl.trim());
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        errors.push("Website URL must start with http:// or https://.");
+      } else {
+        siteUrl = url.href;
+      }
+    } catch {
+      errors.push("Website URL is not valid.");
     }
   }
 
@@ -123,6 +172,8 @@ export function validateAppInput(input: AppInput, options?: { requireExistingDir
     value: {
       name,
       cwd,
+      iconPath: iconPath || undefined,
+      siteUrl,
       startCommand,
       autoStart: Boolean(input.autoStart),
       health: health.port || health.url ? health : undefined,
