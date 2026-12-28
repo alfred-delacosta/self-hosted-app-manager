@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="App Manager">
+  <rect width="512" height="512" rx="96" fill="#00818a"/>
+  <rect x="96" y="128" width="320" height="64" rx="12" fill="#f4fcfd"/>
+  <rect x="96" y="224" width="320" height="64" rx="12" fill="#f4fcfd"/>
+  <rect x="96" y="320" width="200" height="64" rx="12" fill="#c5f6fa"/>
+</svg>
