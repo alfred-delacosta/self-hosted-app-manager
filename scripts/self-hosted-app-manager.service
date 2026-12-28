@@ -1,0 +1,14 @@
+[Unit]
+Description=Self-Hosted App Manager
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/self-hosted-app-manager
+EnvironmentFile=/opt/self-hosted-app-manager/.env
+ExecStart=/usr/bin/node /opt/self-hosted-app-manager/dist/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
