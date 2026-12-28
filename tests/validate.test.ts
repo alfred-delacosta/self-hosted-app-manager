@@ -53,6 +53,16 @@ describe("app validation", () => {
     assert.equal(result.value?.iconPath, undefined);
   });
 
+  it("accepts an http website URL override and rejects other schemes", () => {
+    const base = { name: "A", cwd: "C:/tmp", startCommand: "npm start" };
+    const ok = validateAppInput({ ...base, siteUrl: "http://192.168.1.10:3000" }, { requireExistingDir: false });
+    assert.equal(ok.value?.siteUrl, "http://192.168.1.10:3000/");
+    const empty = validateAppInput({ ...base, siteUrl: "" }, { requireExistingDir: false });
+    assert.equal(empty.value?.siteUrl, undefined);
+    const bad = validateAppInput({ ...base, siteUrl: "javascript:alert(1)" }, { requireExistingDir: false });
+    assert.match(bad.errors.join(" "), /Website URL/);
+  });
+
   it("rejects missing, non-image, and oversized icons", () => {
     const dir = tempDir("sham-icon-");
     const text = path.join(dir, "notes.txt");

@@ -48,6 +48,14 @@ export class AppStore {
     return updated;
   }
 
+  setDetectedUrl(id: string, detectedUrl: string): void {
+    const apps = this.listApps();
+    const app = apps.find((item) => item.id === id);
+    if (!app || app.detectedUrl === detectedUrl) return;
+    app.detectedUrl = detectedUrl;
+    this.saveApps(apps);
+  }
+
   deleteApp(id: string): boolean {
     const apps = this.listApps();
     const next = apps.filter((app) => app.id !== id);

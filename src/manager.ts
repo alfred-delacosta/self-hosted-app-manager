@@ -8,8 +8,9 @@ import { ProcessSupervisor } from "./process/supervisor.js";
 import { Scheduler, ensureAppOn } from "./scheduler/scheduler.js";
 import { LoginRateLimiter } from "./auth/rate-limit.js";
 import { evaluateHealth } from "./health/check.js";
-import type { AppView, RuntimeConfig } from "./types.js";
+import type { AppView, ManagedApp, RuntimeConfig } from "./types.js";
 import { lanAddresses } from "./process/platform.js";
+import { detectSiteUrl, resolveSiteUrl } from "./site/url.js";
 
 export interface Manager {
   config: RuntimeConfig;
@@ -61,6 +62,21 @@ export async function appViews(manager: Manager): Promise<AppView[]> {
     });
   }
   return views;
+}
+
+export interface SiteInfo {
+  url?: string;
+  source?: "manual" | "detected";
+  detectedUrl?: string;
+}
+
+export function siteInfo(manager: Manager, app: ManagedApp, browsingHost?: string): SiteInfo {
+  const detected = detectSiteUrl(manager.supervisor.readLogs(app.id));
+  if (detected) manager.store.setDetectedUrl(app.id, detected);
+  const detectedUrl = detected || app.detectedUrl;
+  if (app.siteUrl) return { url: app.siteUrl, source: "manual", detectedUrl };
+  if (detectedUrl) return { url: resolveSiteUrl(detectedUrl, browsingHost), source: "detected", detectedUrl };
+  return {};
 }
 
 export function publicUrls(manager: Manager): { https: string[]; http: string[] } {

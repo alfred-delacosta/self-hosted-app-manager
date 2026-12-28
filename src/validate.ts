@@ -32,6 +32,7 @@ export interface AppInput {
   name?: string;
   cwd?: string;
   iconPath?: string;
+  siteUrl?: string;
   startCommand?: string;
   autoStart?: boolean;
   healthPort?: string | number;
@@ -103,6 +104,20 @@ export function validateAppInput(input: AppInput, options?: { requireExistingDir
     if (iconError) errors.push(iconError);
   }
 
+  let siteUrl: string | undefined;
+  if (input.siteUrl && input.siteUrl.trim()) {
+    try {
+      const url = new URL(input.siteUrl.trim());
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        errors.push("Website URL must start with http:// or https://.");
+      } else {
+        siteUrl = url.href;
+      }
+    } catch {
+      errors.push("Website URL is not valid.");
+    }
+  }
+
   const health: HealthCheck = {};
   if (input.healthPort !== undefined && String(input.healthPort).trim() !== "") {
     const port = Number(input.healthPort);
@@ -158,6 +173,7 @@ export function validateAppInput(input: AppInput, options?: { requireExistingDir
       name,
       cwd,
       iconPath: iconPath || undefined,
+      siteUrl,
       startCommand,
       autoStart: Boolean(input.autoStart),
       health: health.port || health.url ? health : undefined,
