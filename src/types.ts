@@ -18,6 +18,7 @@ export interface ManagedApp {
   id: string;
   name: string;
   cwd: string;
+  iconPath?: string;
   startCommand: string;
   autoStart: boolean;
   health?: HealthCheck;
