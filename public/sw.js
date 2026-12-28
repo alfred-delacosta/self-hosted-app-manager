@@ -1,5 +1,5 @@
-const CACHE = "app-manager-shell-v2";
-const SHELL = ["/", "/css/app.css", "/js/app.js", "/manifest.webmanifest", "/offline", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "app-manager-shell-v3";
+const SHELL = ["/", "/css/app.css?v=3", "/js/app.js?v=3", "/manifest.webmanifest", "/offline", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/mcp") || url.pathname.includes("/start") || url.pathname.includes("/stop")) {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/mcp") || url.pathname.includes("/start") || url.pathname.includes("/stop") || url.pathname.includes("/browse-folder")) {
     event.respondWith(fetch(event.request));
     return;
   }

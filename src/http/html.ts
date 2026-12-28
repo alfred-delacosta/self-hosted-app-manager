@@ -51,7 +51,7 @@ export function layout(options: PageOptions): string {
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/css/app.css?v=2">
+  <link rel="stylesheet" href="/css/app.css?v=3">
   <script>
     (function () {
       try {
@@ -85,7 +85,7 @@ export function layout(options: PageOptions): string {
     ${options.body}
   </main>
   <footer class="footer">Copyright (c) <span id="year"></span> Advanced Software and AI Solutions LLC</footer>
-  <script src="/js/app.js" defer></script>
+  <script src="/js/app.js?v=3" defer></script>
 </body>
 </html>`;
 }
@@ -217,7 +217,11 @@ export function appFormPage(opts: {
         <label for="name">Name</label>
         <input id="name" name="name" required value="${escapeHtml(v.name || "")}">
         <label for="cwd">Folder</label>
-        <input id="cwd" name="cwd" required value="${escapeHtml(v.cwd || "")}" autocomplete="off">
+        <div class="folder-row">
+          <input id="cwd" name="cwd" required value="${escapeHtml(v.cwd || "")}" autocomplete="off">
+          <button class="btn btn-ghost" type="button" id="browse-folder">Browse</button>
+        </div>
+        <p class="muted" id="browse-status" role="status" hidden></p>
         <label for="startCommand">Start command</label>
         <input id="startCommand" name="startCommand" required value="${escapeHtml(v.startCommand || "")}" placeholder="npm run start">
         <label class="check"><input type="checkbox" name="autoStart" value="1" ${v.autoStart ? "checked" : ""}> Start when the manager starts</label>
@@ -225,12 +229,14 @@ export function appFormPage(opts: {
         <input id="healthPort" name="healthPort" inputmode="numeric" value="${v.health?.port ?? ""}">
         <label for="healthUrl">Health check URL (optional)</label>
         <input id="healthUrl" name="healthUrl" type="url" value="${escapeHtml(v.health?.url || "")}">
-        <fieldset>
+        <fieldset class="schedule-fields">
           <legend>Custom schedule</legend>
           <p class="muted">If this is on, it replaces the global interval for this app.</p>
           <label class="check"><input type="checkbox" name="scheduleEnabled" value="1" ${v.schedule?.enabled ? "checked" : ""}> Enable custom schedule</label>
-          <label for="scheduleTime">Time</label>
-          <input id="scheduleTime" name="scheduleTime" type="time" value="${escapeHtml(v.schedule?.time || "09:00")}">
+          <div class="schedule-time">
+            <label for="scheduleTime">Time</label>
+            <input id="scheduleTime" name="scheduleTime" type="time" value="${escapeHtml(v.schedule?.time || "09:00")}">
+          </div>
           <div class="day-row">${dayBoxes}</div>
         </fieldset>
         <label class="check"><input type="checkbox" name="useGlobalInterval" value="1" ${v.useGlobalInterval ? "checked" : ""}> Use the global check interval when no custom schedule is enabled</label>
