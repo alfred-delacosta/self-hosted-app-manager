@@ -137,6 +137,47 @@ describe("http routing", () => {
     });
   });
 
+  it("shows an Open site button from the logs and lets a manual URL override it", async () => {
+    await withServer(false, async (base, manager) => {
+      const app = manager.store.createApp({
+        name: "Site app",
+        cwd: tempDir("sham-app-"),
+        startCommand: "npm run start",
+        autoStart: false,
+        useGlobalInterval: false,
+        env: {},
+        logRetentionDays: 7,
+      });
+      const logFile = manager.supervisor.logPath(app.id);
+      fs.mkdirSync(path.dirname(logFile), { recursive: true });
+      fs.writeFileSync(logFile, "[2026-12-28T04:00:00.000Z] start npm run start\nListening on http://0.0.0.0:4321\n");
+
+      const loginPage = await fetch(`${base}/login`);
+      const cookie = loginPage.headers.get("set-cookie") || "";
+      const csrf = (await loginPage.text()).match(/name="csrf" value="([^"]+)"/)?.[1] || "";
+      const login = await fetch(`${base}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", cookie },
+        body: `csrf=${encodeURIComponent(csrf)}&password=password1`,
+        redirect: "manual",
+      });
+      const sessionCookie = login.headers.get("set-cookie") || cookie;
+
+      const detected = await (await fetch(`${base}/apps/${app.id}`, { headers: { cookie: sessionCookie } })).text();
+      assert.match(detected, /class="btn btn-site" href="http:\/\/127\.0\.0\.1:4321\/"/);
+      assert.match(detected, /detected from logs/);
+      assert.equal(manager.store.getApp(app.id)?.detectedUrl, "http://0.0.0.0:4321/");
+
+      manager.store.updateApp(app.id, { ...manager.store.getApp(app.id)!, siteUrl: "http://10.0.0.9:8080/" });
+      const manual = await (await fetch(`${base}/apps/${app.id}`, { headers: { cookie: sessionCookie } })).text();
+      assert.match(manual, /class="btn btn-site" href="http:\/\/10\.0\.0\.9:8080\/"/);
+      assert.match(manual, /set manually/);
+
+      const edit = await (await fetch(`${base}/apps/${app.id}/edit`, { headers: { cookie: sessionCookie } })).text();
+      assert.match(edit, /Detected from the logs: <code>http:\/\/0\.0\.0\.0:4321\/<\/code>/);
+    });
+  });
+
   it("serves the app icon only to logged-in users with locked-down headers", async () => {
     await withServer(false, async (base, manager) => {
       const iconFile = path.join(tempDir("sham-icon-"), "app.svg");

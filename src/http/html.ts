@@ -1,4 +1,5 @@
 import type { ActivityEntry, AppView, GlobalSettings, RuntimeConfig } from "../types.js";
+import type { SiteInfo } from "../manager.js";
 
 export function escapeHtml(value: string): string {
   return value
@@ -20,6 +21,7 @@ const ICON_PATHS = {
   monitor: `<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>`,
   sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>`,
   moon: `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`,
+  external: `<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>`,
 } as const;
 
 type IconName = keyof typeof ICON_PATHS;
@@ -70,7 +72,7 @@ export function layout(options: PageOptions): string {
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/css/app.css?v=12">
+  <link rel="stylesheet" href="/css/app.css?v=13">
   <script>
     (function () {
       try {
@@ -278,6 +280,13 @@ export function appFormPage(opts: {
         <p class="muted" id="icon-status" role="status" hidden></p>
         <label for="startCommand">Start command</label>
         <input id="startCommand" name="startCommand" required value="${escapeHtml(v.startCommand || "")}" placeholder="npm run start">
+        <label for="siteUrl">Website URL (optional)</label>
+        <input id="siteUrl" name="siteUrl" type="url" value="${escapeHtml(v.siteUrl || "")}" placeholder="${escapeHtml(v.detectedUrl || "http://192.168.1.10:3000")}" aria-describedby="site-help">
+        <p class="muted" id="site-help">${
+          v.detectedUrl
+            ? `Detected from the logs: <code>${escapeHtml(v.detectedUrl)}</code>. Leave this empty to use it, or enter a URL to override it.`
+            : "Leave this empty to detect it from the app logs after the app starts, or enter a URL to set it yourself."
+        }</p>
         <label class="check"><input type="checkbox" name="autoStart" value="1" ${v.autoStart ? "checked" : ""}> Start when the manager starts</label>
         <label for="healthPort">Health check port (optional)</label>
         <input id="healthPort" name="healthPort" inputmode="numeric" value="${v.health?.port ?? ""}">
@@ -304,7 +313,15 @@ export function appFormPage(opts: {
   });
 }
 
-export function appDetailPage(app: AppView, logs: string, csrf: string, flash?: string): string {
+function siteLine(site: SiteInfo): string {
+  if (!site.url) {
+    return `<p class="muted site-line">Website: not detected yet. Start the app, or set the URL in Edit.</p>`;
+  }
+  const source = site.source === "manual" ? "set manually" : "detected from logs";
+  return `<p class="site-line">Website: <a href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.url)}<span class="sr-only"> (opens in a new tab)</span></a> <span class="muted">(${source})</span></p>`;
+}
+
+export function appDetailPage(app: AppView, logs: string, csrf: string, site: SiteInfo = {}, flash?: string): string {
   return layout({
     title: app.name,
     authed: true,
@@ -321,10 +338,12 @@ export function appDetailPage(app: AppView, logs: string, csrf: string, flash?: 
       </div>
       <p class="muted">${escapeHtml(app.cwd)}</p>
       <p><code>${escapeHtml(app.startCommand)}</code></p>
+      ${siteLine(site)}
       <div class="actions">
         ${actionForm(`/apps/${app.id}/start`, "Start", "play", csrf, "btn-primary", app.status === "running")}
         ${actionForm(`/apps/${app.id}/stop`, "Stop", "square", csrf, "btn-danger", app.status === "stopped", true)}
         ${actionForm(`/apps/${app.id}/restart`, "Restart", "restart", csrf, "btn-restart", false, true)}
+        ${site.url ? `<a class="btn btn-site" href="${escapeHtml(site.url)}" target="_blank" rel="noopener noreferrer">${icon("external")}Open site<span class="sr-only"> (opens in a new tab)</span></a>` : ""}
         <a class="btn btn-edit" href="/apps/${app.id}/edit">${icon("edit")}Edit</a>
         <button class="btn btn-delete" type="button" data-open-dialog="delete-dialog">${icon("trash")}Delete app</button>
       </div>

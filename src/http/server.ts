@@ -19,7 +19,7 @@ import {
   setupPage,
   tokenPage,
 } from "./html.js";
-import { appViews, clientKey, publicUrls, type Manager } from "../manager.js";
+import { appViews, clientKey, publicUrls, siteInfo, type Manager } from "../manager.js";
 import { ICON_TYPES, iconFileError, validateAppInput } from "../validate.js";
 import { handleMcpHttp } from "../mcp/server.js";
 import {
@@ -233,7 +233,8 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     const action = appMatch[2];
     if (!action && req.method === "GET") {
       const view = (await appViews(manager)).find((item) => item.id === app.id)!;
-      html(res, appDetailPage(view, manager.supervisor.readLogs(app.id), session!.csrf, flash(url)), secure);
+      const site = siteInfo(manager, app, req.headers.host);
+      html(res, appDetailPage(view, manager.supervisor.readLogs(app.id), session!.csrf, site, flash(url)), secure);
       return;
     }
     if (action === "icon" && req.method === "GET") {
@@ -241,13 +242,14 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
       return;
     }
     if (action === "edit" && req.method === "GET") {
+      const { detectedUrl } = siteInfo(manager, app, req.headers.host);
       html(
         res,
         appFormPage({
           csrf: session!.csrf,
           action: `/apps/${app.id}/edit`,
           title: `Edit ${app.name}`,
-          values: { ...app, envText: Object.entries(app.env).map(([k, v]) => `${k}=${v}`).join("\n") },
+          values: { ...app, detectedUrl, envText: Object.entries(app.env).map(([k, v]) => `${k}=${v}`).join("\n") },
         }),
         secure,
       );
@@ -438,6 +440,7 @@ function formToInput(form: Record<string, string | string[]>) {
     name: formValue(form, "name"),
     cwd: formValue(form, "cwd"),
     iconPath: formValue(form, "iconPath"),
+    siteUrl: formValue(form, "siteUrl"),
     startCommand: formValue(form, "startCommand"),
     autoStart: formValue(form, "autoStart") === "1",
     healthPort: formValue(form, "healthPort"),

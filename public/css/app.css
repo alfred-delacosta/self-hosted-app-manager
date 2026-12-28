@@ -44,6 +44,9 @@
   --color-delete: #d92d20;
   --color-delete-hover: #b42318;
   --color-on-delete: #ffffff;
+  --color-site: #15803d;
+  --color-site-hover: #166534;
+  --color-on-site: #ffffff;
   --shadow: 0 8px 24px rgba(14, 24, 25, 0.08);
   --shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 8px 18px rgba(14, 24, 25, 0.16), 0 2px 4px rgba(14, 24, 25, 0.12);
   --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 2px 0 rgba(14, 24, 25, 0.18), 0 4px 8px rgba(14, 24, 25, 0.12);
@@ -79,6 +82,9 @@
   --color-delete: #d92d20;
   --color-delete-hover: #b42318;
   --color-on-delete: #ffffff;
+  --color-site: #166534;
+  --color-site-hover: #14532d;
+  --color-on-site: #ffffff;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 10px 22px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.28);
@@ -119,6 +125,9 @@
     --color-delete: #d92d20;
     --color-delete-hover: #b42318;
     --color-on-delete: #ffffff;
+    --color-site: #166534;
+    --color-site-hover: #14532d;
+    --color-on-site: #ffffff;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     --shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 10px 22px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
     --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.28);
@@ -316,6 +325,9 @@ html[data-theme-pref="system"]:not([data-theme="light"]) .btn-edit {
 .btn-edit:hover { background: var(--color-edit-hover); }
 .btn-delete { background: var(--color-delete); color: var(--color-on-delete); }
 .btn-delete:hover { background: var(--color-delete-hover); }
+.btn-site { background: var(--color-site); color: var(--color-on-site); }
+.btn-site:hover { background: var(--color-site-hover); }
+.site-line { overflow-wrap: anywhere; }
 .btn-ghost { background: var(--color-surface-2); color: var(--color-text); border-color: var(--color-border-control); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
