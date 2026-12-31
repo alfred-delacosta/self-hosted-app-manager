@@ -39,8 +39,14 @@ describe("http routing", () => {
       assert.match(await help.text(), /Certificate trust/);
       const manifest = await fetch(`${base}/manifest.webmanifest`);
       assert.equal(manifest.status, 200);
+      assert.match(await manifest.text(), /maskable-512\.png/);
       const sw = await fetch(`${base}/sw.js`);
       assert.equal(sw.status, 200);
+      const favicon = await fetch(`${base}/favicon.ico`);
+      assert.equal(favicon.status, 200);
+      assert.equal(favicon.headers.get("content-type"), "image/x-icon");
+      const maskable = await fetch(`${base}/icons/maskable-512.png`);
+      assert.equal(maskable.status, 200);
     });
   });
 
