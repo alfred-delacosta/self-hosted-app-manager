@@ -43,6 +43,7 @@ const MIME: Record<string, string> = {
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
   ".json": "application/json",
   ".cer": "application/pkix-cert",
   ".pem": "application/x-pem-file",
@@ -79,7 +80,7 @@ async function route(manager: Manager, req: IncomingMessage, res: ServerResponse
     return;
   }
 
-  if (url.pathname.startsWith("/css/") || url.pathname.startsWith("/js/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/sw.js") {
+  if (url.pathname.startsWith("/css/") || url.pathname.startsWith("/js/") || url.pathname.startsWith("/icons/") || url.pathname === "/favicon.ico" || url.pathname === "/manifest.webmanifest" || url.pathname === "/sw.js") {
     servePublic(url.pathname, res);
     return;
   }

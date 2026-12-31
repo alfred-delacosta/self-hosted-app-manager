@@ -70,8 +70,9 @@ export function layout(options: PageOptions): string {
   <meta name="mobile-web-app-capable" content="yes">
   <title>${escapeHtml(options.title)} · App Manager</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css?v=13">
   <script>
     (function () {
