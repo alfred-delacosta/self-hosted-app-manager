@@ -100,7 +100,10 @@ foreach ($concept in $concepts) {
 $tile = 320
 $pad = 40
 $labelHeight = 48
-$sheet = New-Object System.Drawing.Bitmap ($pad + $previews.Count * ($tile + $pad)), ($pad + 2 * ($tile + $labelHeight + $pad) - $pad + 72)
+$columns = [Math]::Min(3, $previews.Count)
+$rows = [Math]::Ceiling($previews.Count / $columns)
+$rowHeight = 2 * ($tile + $labelHeight + $pad) + 72
+$sheet = New-Object System.Drawing.Bitmap ($pad + $columns * ($tile + $pad)), ($pad + $rows * $rowHeight)
 $g = [System.Drawing.Graphics]::FromImage($sheet)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
@@ -113,13 +116,16 @@ $muted = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(
 $circle = New-Object System.Drawing.Drawing2D.GraphicsPath
 for ($i = 0; $i -lt $previews.Count; $i++) {
   $p = $previews[$i]
-  $x = $pad + $i * ($tile + $pad)
-  $g.DrawString($p.Name, $font, $ink, $x, $pad - 28)
+  $col = $i % $columns
+  $row = [Math]::Floor($i / $columns)
+  $x = $pad + $col * ($tile + $pad)
+  $top = $pad + $row * $rowHeight
+  $g.DrawString($p.Name, $font, $ink, $x, $top - 28)
   $icon = [System.Drawing.Image]::FromFile($p.Icon)
-  $g.DrawImage($icon, $x, $pad + 12, $tile, $tile)
+  $g.DrawImage($icon, $x, $top + 12, $tile, $tile)
   $icon.Dispose()
 
-  $y = $pad + 12 + $tile + $labelHeight
+  $y = $top + 12 + $tile + $labelHeight
   $g.DrawString("Maskable (circle crop)", $small, $muted, $x, $y - 30)
   $circle.Reset()
   $circle.AddEllipse($x, $y, $tile, $tile)
